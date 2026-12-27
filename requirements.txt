@@ -1,26 +1,5 @@
-# Core dependencies
-streamlit
-
-# Hugging Face & Transformers
-transformers
-huggingface_hub
-
-# PyTorch (Install separately based on CUDA)
-torch
-torchvision
-torchaudio
-
-# ML & Performance Optimization
-datasets
-einops
-bitsandbytes
-accelerate
-timm
-
-# Flash Attention (install after torch)
-flash_attn
-
-# Image Processing
-pillow
-numpy
-matplotlib
+pillow>=10.0
+streamlit>=1.36
+torch>=2.4
+torchvision>=0.19
+transformers>=5.0

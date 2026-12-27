@@ -1,102 +1,49 @@
-🖼️ Florence-2 Streamlit Deployment
-This is a Streamlit-based web application that leverages the power of Microsoft's Florence-2-large vision-language model to perform multiple multimodal tasks, including:
+# Florence-2 Studio
 
-🖋️ Image Captioning
+A small app for Microsoft's [Florence-2](https://huggingface.co/florence-community/Florence-2-base) vision model. Upload an image to caption it, find objects or read its text.
 
-🧠 Detailed Captioning
+[![CI](https://github.com/Swetanshu575/fine-tuuning-florence-model/actions/workflows/ci.yml/badge.svg)](https://github.com/Swetanshu575/fine-tuuning-florence-model/actions/workflows/ci.yml)
 
-🔍 Object Detection
+> The repository name mentions fine-tuning, but this project runs the published model as it is. No fine-tuned weights are included.
 
-🔡 Optical Character Recognition (OCR)
+| Task | Result |
+| --- | --- |
+| Caption, detailed caption | A sentence or a paragraph |
+| Object detection | Labelled boxes drawn on the image |
+| Read text (OCR) | Plain text |
+| Read text with regions | Text with its position drawn on the image |
 
-🗺️ OCR with Region-wise Bounding Boxes
+## Run it
 
-🚀 Demo
-
-(Insert GIF or image of app here)
-
-🔧 Features
-🧠 Powered by Microsoft Florence-2
-
-⚡ Real-time image analysis using Streamlit
-
-🎨 Bounding boxes over OCR regions
-
-🖼️ Upload image & select task via UI
-
-✅ Cached model loading for faster performance
-
-📦 Requirements
-Install dependencies via pip:
-
-bash
-Copy
-Edit
-pip install streamlit transformers torch torchvision pillow
-🧠 Model Used
-Model ID: microsoft/Florence-2-large
-
-Library: 🤗 Hugging Face Transformers
-
-Device: CUDA (GPU) support via device_map='cuda'
-
-🏗️ How It Works
-Upload an image via the Streamlit interface.
-
-Select one of the multimodal tasks from the dropdown:
-
-<CAPTION> – Basic image captioning
-
-<DETAILED_CAPTION> – More descriptive captions
-
-<OD> – Object detection
-
-<OCR> – Text extraction from image
-
-<OCR_WITH_REGION> – OCR with visual bounding boxes
-
-Click Run Florence-2.
-
-View generated output. If OCR with regions is selected, bounding boxes are overlaid on the image.
-
-📂 File Structure
-bash
-Copy
-Edit
-📁 your-project/
-│
-├── app.py               # Main Streamlit app (code above)
-├── README.md            # You're reading this!
-🖼️ Example Output
-Input Image:
-
-(Insert sample image)
-
-Task: <OCR_WITH_REGION>
-
-
-🔒 Notes
-Make sure your environment supports GPU (device_map='cuda') for smooth model execution.
-
-Florence-2 models are large and may require significant VRAM.
-
-📌 To Run the App
-bash
-Copy
-Edit
+```bash
+git clone https://github.com/Swetanshu575/fine-tuuning-florence-model.git
+cd fine-tuuning-florence-model
+pip install -r requirements.txt
 streamlit run app.py
-🤝 Contributing
-Feel free to fork, improve, or create PRs! Bug reports and suggestions are welcome.
+```
 
-📃 License
-MIT License. © 2025 [Your Name or GitHub Link]
+Or with Docker:
 
-Let me know if you'd like a logo, a hosted Hugging Face Spaces version, or instructions for deploying on Hugging Face / Streamlit Cloud!
+```bash
+docker build -t florence-studio .
+docker run -p 8501:8501 florence-studio
+```
 
+The app uses a GPU when it finds one and the CPU otherwise. The model is downloaded on the first run. For the larger model, set:
 
+```bash
+export FLORENCE_MODEL=florence-community/Florence-2-large
+```
 
+## Files
 
+| File | Purpose |
+| --- | --- |
+| `app.py` | Streamlit interface |
+| `florence.py` | Model loading, tasks and drawing |
+| `notebooks/florence_exploration.ipynb` | The Colab notebook this started from |
+| `tests/` | Tests that run without the model |
 
+## Licence
 
-
-
+[MIT](LICENSE) for this code. The Florence-2 model has its own licence on its model page.

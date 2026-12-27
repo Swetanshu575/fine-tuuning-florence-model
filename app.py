@@ -1,69 +1,40 @@
+"""Streamlit interface for Florence-2."""
+
+from __future__ import annotations
+
 import streamlit as st
-from transformers import AutoProcessor, AutoModelForCausalLM
-from PIL import Image, ImageDraw
-import torch
-import numpy as np
-import random
-import copy
+from PIL import Image, ImageOps
 
-# Define colormap for bounding boxes
-colormap = ['blue','orange','green','purple','brown','pink','gray','olive','cyan','red',
-            'lime','indigo','violet','aqua','magenta','coral','gold','tan','skyblue']
+import florence
 
-# Load Florence-2 model
-st.title("Florence-2 Streamlit Deployment")
-model_id = 'microsoft/Florence-2-large'
+st.set_page_config(page_title="Florence-2 Studio", page_icon="🖼️", layout="wide")
+st.title("Florence-2 Studio")
+st.caption("Caption an image, find objects or read text with one small vision model.")
 
-@st.cache_resource()
-def load_model():
-    model = AutoModelForCausalLM.from_pretrained(model_id, trust_remote_code=True, device_map='cuda')
-    processor = AutoProcessor.from_pretrained(model_id, trust_remote_code=True)
-    return model, processor
 
-model, processor = load_model()
-st.success("Model Loaded Successfully")
+@st.cache_resource(show_spinner="Loading Florence-2. The first run downloads the model…")
+def get_model():
+    return florence.load()
 
-def run_example(task_prompt, image):
-    inputs = processor(text=task_prompt, images=image, return_tensors="pt")
-    generated_ids = model.generate(
-      input_ids=inputs["input_ids"].cuda(),
-      pixel_values=inputs["pixel_values"].cuda(),
-      max_new_tokens=1024,
-      early_stopping=False,
-      do_sample=False,
-      num_beams=3,
-    )
-    generated_text = processor.batch_decode(generated_ids, skip_special_tokens=False)[0]
-    parsed_answer = processor.post_process_generation(
-        generated_text,
-        task=task_prompt,
-        image_size=(image.width, image.height)
-    )
-    return parsed_answer
 
-def draw_ocr_bboxes(image, prediction):
-    draw = ImageDraw.Draw(image)
-    bboxes, labels = prediction['quad_boxes'], prediction['labels']
-    for box, label in zip(bboxes, labels):
-        color = random.choice(colormap)
-        new_box = (np.array(box)).tolist()
-        draw.polygon(new_box, width=3, outline=color)
-        draw.text((new_box[0]+8, new_box[1]+2), label, fill=color)
-    return image
+file = st.file_uploader("Image", type=["png", "jpg", "jpeg", "webp"])
+if not file:
+    st.info("Upload an image to begin.")
+    st.stop()
 
-# Streamlit UI
-uploaded_file = st.file_uploader("Upload an Image", type=["png", "jpg", "jpeg"])
-if uploaded_file:
-    image = Image.open(uploaded_file).convert("RGB")
-    st.image(image, caption="Uploaded Image", use_column_width=True)
-    
-    task = st.selectbox("Choose a Task", ["<CAPTION>", "<DETAILED_CAPTION>", "<OD>", "<OCR>", "<OCR_WITH_REGION>"])
-    if st.button("Run Florence-2"):
-        result = run_example(task, image)
-        st.write("### Generated Output:")
-        st.write(result)
-        
-        if task == "<OCR_WITH_REGION>":
-            output_image = copy.deepcopy(image)
-            output_image = draw_ocr_bboxes(output_image, result['<OCR_WITH_REGION>'])
-            st.image(output_image, caption="OCR Bounding Boxes", use_column_width=True)
+image = ImageOps.exif_transpose(Image.open(file)).convert("RGB")
+task = st.selectbox("Task", list(florence.TASKS))
+left, right = st.columns(2)
+left.image(image, caption="Your image")
+
+if st.button("Run", type="primary"):
+    model, processor = get_model()
+    with st.spinner("Working…"):
+        result = florence.run(model, processor, image, florence.TASKS[task])
+    if isinstance(result, str):
+        right.markdown(result or "_No text was found._")
+    elif found := florence.regions(result):
+        right.image(florence.draw(image, result), caption=f"{len(found)} region(s) found")
+        right.dataframe({"label": [label for _, label in found]})
+    else:
+        right.info("Nothing was found.")
